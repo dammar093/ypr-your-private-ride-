@@ -1,0 +1,257 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  USER
+}
+
+model User {
+  id       String  @id @default(uuid())
+  email    String  @unique
+  name     String  @default("Admin")
+  password String
+  avatar   String?
+  role     Role    @default(ADMIN)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([id, email])
+}
+
+model AuthOtp {
+  id        String   @id @default(uuid())
+  email     String
+  purpose   String
+  codeHash  String
+  newEmail  String?
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([email, purpose])
+}
+
+model AuthRateLimit {
+  key             String   @id
+  attempts        Int      @default(0)
+  windowStartedAt DateTime @default(now())
+  blockedUntil    DateTime?
+  updatedAt       DateTime @updatedAt
+}
+
+model Project {
+  id          String  @id @default(uuid())
+  title       String
+  slug        String  @db.Text
+  description String  @db.Text
+  image       String?
+  link        String
+  order       Int     @default(1)
+  isActive    Boolean   @default(true)
+  languages ProjectLanguage[]
+
+   seo   Seo?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([id])
+}
+
+model Language {
+  id    String  @id @default(uuid())
+  name  String  @unique
+  image String?
+  order Int     @default(1)
+  isActive    Boolean   @default(true)
+  projects ProjectLanguage[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([id])
+}
+
+model ProjectLanguage {
+  projectId  String
+  languageId String
+  language   Language @relation(fields: [languageId], references: [id], onDelete: Cascade)
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@id([projectId, languageId])
+  @@index([languageId])
+}
+
+model Setting {
+  id             String  @id @default("550e8400-e29b-41d4-a716-446655440000")
+  name           String
+  email          String
+  phone          String
+  description    String  @db.Text
+  logo           String?
+  g_tag          String?
+  address        String
+  linkedin_link  String?
+  github_link    String?
+  youtube_link   String?
+  facebook_link  String?
+  instagram_link String?
+
+  seo Seo?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([id])
+}
+
+model Page {
+  id          String  @id @default(uuid())
+  title       String
+  short_title String  @db.Text
+  slug        String  @unique
+  image       String?
+  description String  @db.Text
+  seo Seo?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([id])
+}
+
+enum SeoType {
+  PAGE
+  SETTING
+  BLOG
+  PROJECT
+}
+
+model Seo {
+  id             String  @id @default(uuid())
+  og_ttile       String  @db.Text
+  slug           String  @unique
+  og_description String  @db.Text
+  og_image       String?
+  keywords       String?  @db.Text
+  schema_markup  Json?
+
+  seo_type SeoType
+
+  page_id String? @unique
+  page    Page?   @relation(fields: [page_id], references: [id], onDelete: Cascade)
+
+  setting_id String?  @unique
+  setting    Setting? @relation(fields: [setting_id], references: [id], onDelete: Cascade)
+
+  blog_id String? @unique
+  blog    Blog?   @relation(fields: [blog_id], references: [id], onDelete: Cascade)
+  
+  project_id  String? @unique
+  project Project? @relation(fields: [project_id], references: [id], onDelete: Cascade)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Services {
+  id          String  @id @default(uuid())
+  title       String
+  description String  @db.Text
+  image       String?
+  order       Int     @default(1)
+  isActive    Boolean   @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Testimonial {
+  id       String  @id @default(uuid())
+  name     String
+  avatar   String?
+  position String
+  company  String
+  testimonial String
+  order    Int     @default(1)
+  isActive    Boolean   @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Blog {
+  id          String  @id @default(uuid())
+  title       String
+  slug        String  @unique
+  description String  @db.Text
+  image       String?
+  isActive    Boolean   @default(true)
+  seo   Seo?
+ 
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Experience {
+  id          String    @id @default(uuid())
+
+  company     String
+  position    String
+  employmentType String? // FULL_TIME, PART_TIME, INTERNSHIP, CONTRACT, FREELANCE
+  location    String?
+
+  description String    @db.Text
+
+  joinDate    DateTime
+  leaveDate   DateTime?
+  isCurrent   Boolean   @default(false)
+
+  image       String?
+
+  order       Int       @default(1)
+  isActive    Boolean   @default(true)
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([order])
+  @@index([isActive])
+  @@index([joinDate])
+}
+
+model FAQ {
+  id        String   @id @default(uuid())
+  question  String
+  answer    String   @db.Text
+  order     Int      @default(1)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive, order])
+  @@map("faqs")
+}
+
+
+model Contact{
+  id        String   @id @default(uuid())
+  fullname      String
+  email         String
+  forWhat        String
+  message       String @db.Text
+  isSeen  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isSeen, id])
+}
